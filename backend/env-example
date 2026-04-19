@@ -1,0 +1,12 @@
+# Gmail настройки
+GMAIL_USER=
+GMAIL_APP_PASSWORD=
+
+
+# Получатель писем
+EMAIL_RECEIVER=
+
+# Настройки сервера
+PORT=443
+HOST=0.0.0.0
+FROM_EMAIL="Сайт <random427@gmail.com>"

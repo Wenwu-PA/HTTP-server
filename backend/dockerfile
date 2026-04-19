@@ -1,0 +1,58 @@
+# Сборка frontend
+FROM node:25-alpine AS frontend-builder
+
+WORKDIR /app/frontend
+
+COPY frontend/package.json ./
+COPY frontend/yarn.lock ./
+
+RUN yarn install
+
+COPY frontend/ .
+
+RUN yarn run build
+
+# Сборка backend
+FROM node:25-alpine AS backend-builder
+
+WORKDIR /app/backend
+
+COPY backend/package.json ./
+COPY backend/yarn.lock ./
+
+RUN yarn install
+
+COPY backend/ .
+
+RUN yarn run build
+
+# Финальный образ
+FROM node:25-alpine
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=443
+
+RUN addgroup -g 1001 -S web-app
+RUN adduser -S web-app-user -u 1001
+
+COPY frontend/package.json ./frontend/
+COPY frontend/yarn.lock ./frontend/
+RUN cd frontend && yarn install --only=production --silent
+
+COPY --from=frontend-builder --chown=node:nodejs /app/frontend/dist ./frontend/dist
+
+COPY backend/package.json ./backend/
+COPY backend/yarn.lock ./backend/
+RUN cd backend && yarn install --only=production --silent
+
+COPY --from=backend-builder --chown=node:nodejs /app/backend/dist ./backend/dist
+
+USER node
+
+EXPOSE 443
+
+# Запуск backend
+WORKDIR /app/backend
+CMD ["node", "dist/server.js"]
